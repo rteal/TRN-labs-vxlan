@@ -1,0 +1,107 @@
+#
+name: lab1
+prefix: ""
+
+topology:
+  kinds:
+    arista_ceos:
+      startup-config: ceos-custom-startup.cfg
+  nodes:
+    DC1-SP1:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - switch-interface-maps/Datacenter/DCS-7280CR3-36S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+    DC1-SP2:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - switch-interface-maps/Datacenter/DCS-7280CR3-36S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+        - cv-onboarding-token:/mnt/flash/cv-onboarding-token:ro
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+    DC1-LF1A:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - switch-interface-maps/Datacenter/DCS-7050SX3-48YC8_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+    DC1-LF1B:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - switch-interface-maps/Datacenter/DCS-7050SX3-48YC8_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+    DC1-LF2A:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - switch-interface-maps/Datacenter/DCS-7050SX3-48YC8_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+    DC1-LF2B:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - switch-interface-maps/Datacenter/DCS-7050SX3-48YC8_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+    DC1-SVC1A:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - switch-interface-maps/Datacenter/DCS-7280CR3-36S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+    DC1-SVC1B:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - switch-interface-maps/Datacenter/DCS-7280CR3-36S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+    #
+    Ext-Host1:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      env:
+        INTFTYPE: et
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+  #
+  #  
+  #
+  links:
+    #
+    - endpoints: [ "DC1-SP1:eth2", "DC1-LF1A:eth53" ]
+    - endpoints: [ "DC1-SP2:eth2", "DC1-LF1A:eth54" ]
+    #
+    - endpoints: [ "DC1-LF1A:eth49", "DC1-LF1B:eth49" ]
+    - endpoints: [ "DC1-LF1A:eth50", "DC1-LF1B:eth50" ]
+    #
+    #
+    - endpoints: [ "DC1-SP1:eth3", "DC1-LF1B:eth53" ]
+    - endpoints: [ "DC1-SP2:eth3", "DC1-LF1B:eth54" ]
+    #
+    - endpoints: [ "DC1-SP1:eth4", "DC1-LF2A:eth53" ]
+    - endpoints: [ "DC1-SP2:eth4", "DC1-LF2A:eth54" ]
+    #
+    - endpoints: [ "DC1-LF2A:eth49", "DC1-LF2B:eth49" ]
+    - endpoints: [ "DC1-LF2A:eth50", "DC1-LF2B:eth50" ]
+    #
+    #
+    - endpoints: [ "DC1-SP1:eth5", "DC1-LF2B:eth53" ]
+    - endpoints: [ "DC1-SP2:eth5", "DC1-LF2B:eth54" ]
+    #
+    - endpoints: [ "DC1-SP1:eth6", "DC1-ST1A:eth33" ]
+    - endpoints: [ "DC1-SP2:eth6", "DC1-ST1A:eth34" ]
+    #
+    - endpoints: [ "DC1-ST1A:eth31", "DC1-ST1B:eth31" ]
+    - endpoints: [ "DC1-ST1A:eth32", "DC1-ST1B:eth32" ]
+    #
+    - endpoints: [ "DC1-SP1:eth7", "DC1-ST1B:eth33" ]
+    - endpoints: [ "DC1-SP2:eth7", "DC1-ST1B:eth34" ]
+    #
+    - endpoints: [ "DC1-SP1:eth8", "DC1-SVC1A:eth33" ]
+    - endpoints: [ "DC1-SP2:eth8", "DC1-SVC1A:eth34" ]
+    #
+    #
+    - endpoints: [ "DC1-SP1:eth9", "DC1-SVC1B:eth33" ]
+    - endpoints: [ "DC1-SP2:eth9", "DC1-SVC1B:eth34" ]
+    #
+#
