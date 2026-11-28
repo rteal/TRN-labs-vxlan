@@ -1,0 +1,95 @@
+#
+name: lab1
+prefix: ""
+#
+mgmt:
+  network: mgmt
+  ipv4-subnet: 192.168.99.0/24
+  ipv4-gw: 192.168.99.1
+  mtu: 1500
+#
+topology:
+  kinds:
+    arista_ceos: 
+      startup-config: startup-configs/__clabLabName__/__clabNodeName__/startup-config
+  nodes:
+    #
+    ExtRTR:
+      kind: arista_ceos
+      image: arista/ceos:latest
+    Border1:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - ../switch-interface-maps/Datacenter/DCS-7050DX4-32S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+    Border2:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - ../switch-interface-maps/Datacenter/DCS-7050DX4-32S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+    Spine1:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - ../switch-interface-maps/Datacenter/DCS-7060DX5-64S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+    Spine2:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - ../switch-interface-maps/Datacenter/DCS-7060DX5-64S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+    Leaf1:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - ../switch-interface-maps/Datacenter/DCS-7050CX3-32S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+    Leaf2:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - ../switch-interface-maps/Datacenter/DCS-7050CX3-32S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+    Leaf3:
+      kind: arista_ceos
+      image: arista/ceos:latest
+      binds:
+        - ../switch-interface-maps/Datacenter/DCS-7050CX3-32S_EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro
+    Host1:
+      kind: nokia_srlinux
+      type: ixr-d1
+      image: ghcr.io/nokia/srlinux:latest
+    Host2:
+      kind: nokia_srlinux
+      type: ixr-d1
+      image: ghcr.io/nokia/srlinux:latest
+    Host3:
+      kind: nokia_srlinux
+      type: ixr-d1
+      image: ghcr.io/nokia/srlinux:latest
+  #
+  #  
+  #
+  links:
+    #
+    - endpoints: [ "Spine1:eth2", "Leaf1:eth53" ]
+    - endpoints: [ "Spine2:eth2", "Leaf1:eth54" ]
+    #
+    #
+    - endpoints: [ "Spine1:eth3", "Leaf2:eth53" ]
+    - endpoints: [ "Spine2:eth3", "Leaf2:eth54" ]
+    #
+    - endpoints: [ "Spine1:eth4", "Leaf3:eth53" ]
+    - endpoints: [ "Spine2:eth4", "Leaf3:eth54" ]
+    #
+    - endpoints: [ "Spine1:eth8", "Border2:eth33" ]
+    - endpoints: [ "Spine2:eth8", "Border2:eth34" ]
+    #
+    #
+    - endpoints: [ "Spine1:eth9", "Border1:eth33" ]
+    - endpoints: [ "Spine2:eth9", "Border1:eth34" ]
+    - endpoints: [ "ExtRTR:eth1", "Border1:eth1" ]
+    - endpoints: [ "ExtRTR:eth2", "Border2:eth1" ]
+    - endpoints: [ "Host1:e1-1", "Leaf1:eth1" ]
+    - endpoints: [ "Host2:e1-1", "Leaf1:eth2" ]
+    - endpoints: [ "Host2:e1-2", "Leaf2:eth1" ]
+    - endpoints: [ "Host3:e1-1", "Leaf3:eth1" ]
+    #
+    #
