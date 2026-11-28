@@ -41,14 +41,14 @@ topology:
       mgmt-ipv4: 172.30.30.150
     Host1:
       kind: linux
-      image: vxlan-host:1.0
+      image: ghcr.io/aristanetworks/aclabs/host-ubuntu
       mgmt-ipv4: 172.30.30.202
       exec:
       - ip link set e1-1 up
       - ip addr add 192.168.10.11/24 dev e1-1
     Host2:
       kind: linux
-      image: vxlan-host:1.0
+      image: ghcr.io/aristanetworks/aclabs/host-ubuntu
       mgmt-ipv4: 172.30.30.203
       exec:
       - ip link set e1-1 down
@@ -56,7 +56,7 @@ topology:
       - ip addr add 192.168.10.12/24 dev e1-2
     Host3:
       kind: linux
-      image: vxlan-host:1.0
+      image: ghcr.io/aristanetworks/aclabs/host-ubuntu
       mgmt-ipv4: 172.30.30.204
       exec:
       - ip link set e1-1 up
