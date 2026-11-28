@@ -1,0 +1,19 @@
+enable
+configure terminal
+interface Ethernet2
+ shutdown
+exit
+interface Port-Channel10
+ switchport mode access
+ switchport access vlan 10
+ evpn ethernet-segment
+  identifier 0000:0000:0000:0000:0010
+  route-target import 02:00:00:00:00:10
+  lacp system-id 0200.0000.0010
+ exit
+ no shutdown
+exit
+interface Ethernet2
+ channel-group 10 mode active
+ no shutdown
+end

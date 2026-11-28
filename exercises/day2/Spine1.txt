@@ -1,0 +1,35 @@
+enable
+configure terminal
+router bgp 65000
+ neighbor 10.255.0.11 remote-as 65101
+ neighbor 10.255.0.11 update-source Loopback0
+ neighbor 10.255.0.11 ebgp-multihop 3
+ neighbor 10.255.0.11 send-community extended
+ neighbor 10.255.0.11 next-hop-unchanged
+ neighbor 10.255.0.12 remote-as 65102
+ neighbor 10.255.0.12 update-source Loopback0
+ neighbor 10.255.0.12 ebgp-multihop 3
+ neighbor 10.255.0.12 send-community extended
+ neighbor 10.255.0.12 next-hop-unchanged
+ neighbor 10.255.0.13 remote-as 65103
+ neighbor 10.255.0.13 update-source Loopback0
+ neighbor 10.255.0.13 ebgp-multihop 3
+ neighbor 10.255.0.13 send-community extended
+ neighbor 10.255.0.13 next-hop-unchanged
+ neighbor 10.255.0.21 remote-as 65201
+ neighbor 10.255.0.21 update-source Loopback0
+ neighbor 10.255.0.21 ebgp-multihop 3
+ neighbor 10.255.0.21 send-community extended
+ neighbor 10.255.0.21 next-hop-unchanged
+ neighbor 10.255.0.22 remote-as 65202
+ neighbor 10.255.0.22 update-source Loopback0
+ neighbor 10.255.0.22 ebgp-multihop 3
+ neighbor 10.255.0.22 send-community extended
+ neighbor 10.255.0.22 next-hop-unchanged
+ address-family evpn
+  neighbor 10.255.0.11 activate
+  neighbor 10.255.0.12 activate
+  neighbor 10.255.0.13 activate
+  neighbor 10.255.0.21 activate
+  neighbor 10.255.0.22 activate
+end

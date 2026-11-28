@@ -1,0 +1,8 @@
+enable
+configure terminal
+interface Vxlan1
+ vxlan source-interface Loopback1
+ vxlan udp-port 4789
+ vxlan vlan 10 vni 10010
+ vxlan vlan 10 flood vtep 10.255.1.11 10.255.1.12
+end

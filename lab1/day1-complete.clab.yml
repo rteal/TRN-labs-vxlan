@@ -1,0 +1,112 @@
+name: vxlan-training
+mgmt:
+  network: vxlan-training-mgmt
+  ipv4-subnet: 172.30.30.0/24
+topology:
+  kinds:
+    arista_ceos:
+      image: ceos:4.33.11.2M
+  nodes:
+    Spine1:
+      kind: arista_ceos
+      startup-config: configs/day1-complete/Spine1.cfg
+      mgmt-ipv4: 172.30.30.51
+    Spine2:
+      kind: arista_ceos
+      startup-config: configs/day1-complete/Spine2.cfg
+      mgmt-ipv4: 172.30.30.52
+    Leaf1:
+      kind: arista_ceos
+      startup-config: configs/day1-complete/Leaf1.cfg
+      mgmt-ipv4: 172.30.30.61
+    Leaf2:
+      kind: arista_ceos
+      startup-config: configs/day1-complete/Leaf2.cfg
+      mgmt-ipv4: 172.30.30.62
+    Leaf3:
+      kind: arista_ceos
+      startup-config: configs/day1-complete/Leaf3.cfg
+      mgmt-ipv4: 172.30.30.63
+    Border1:
+      kind: arista_ceos
+      startup-config: configs/day1-complete/Border1.cfg
+      mgmt-ipv4: 172.30.30.71
+    Border2:
+      kind: arista_ceos
+      startup-config: configs/day1-complete/Border2.cfg
+      mgmt-ipv4: 172.30.30.72
+    ExtRTR:
+      kind: arista_ceos
+      startup-config: configs/day1-complete/ExtRTR.cfg
+      mgmt-ipv4: 172.30.30.150
+    Host1:
+      kind: linux
+      image: vxlan-host:1.0
+      mgmt-ipv4: 172.30.30.202
+      exec:
+      - ip link set e1-1 up
+      - ip addr add 192.168.10.11/24 dev e1-1
+    Host2:
+      kind: linux
+      image: vxlan-host:1.0
+      mgmt-ipv4: 172.30.30.203
+      exec:
+      - ip link set e1-1 down
+      - ip link set e1-2 up
+      - ip addr add 192.168.10.12/24 dev e1-2
+    Host3:
+      kind: linux
+      image: vxlan-host:1.0
+      mgmt-ipv4: 172.30.30.204
+      exec:
+      - ip link set e1-1 up
+      - ip addr add 192.168.10.13/24 dev e1-1
+  links:
+  - endpoints:
+    - Border1:eth33
+    - Spine1:eth9
+  - endpoints:
+    - Border1:eth34
+    - Spine2:eth9
+  - endpoints:
+    - Border2:eth33
+    - Spine1:eth8
+  - endpoints:
+    - Border2:eth34
+    - Spine2:eth8
+  - endpoints:
+    - Spine1:eth2
+    - Leaf1:eth53
+  - endpoints:
+    - Spine1:eth3
+    - Leaf2:eth53
+  - endpoints:
+    - Spine1:eth4
+    - Leaf3:eth53
+  - endpoints:
+    - Spine2:eth2
+    - Leaf1:eth54
+  - endpoints:
+    - Spine2:eth3
+    - Leaf2:eth54
+  - endpoints:
+    - Spine2:eth4
+    - Leaf3:eth54
+  - endpoints:
+    - Border1:eth1
+    - ExtRTR:eth1
+  - endpoints:
+    - Border2:eth1
+    - ExtRTR:eth2
+  - endpoints:
+    - Leaf1:eth1
+    - Host1:e1-1
+  - endpoints:
+    - Leaf1:eth2
+    - Host2:e1-1
+  - endpoints:
+    - Leaf2:eth1
+    - Host2:e1-2
+  - endpoints:
+    - Leaf3:eth1
+    - Host3:e1-1
