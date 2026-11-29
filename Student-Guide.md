@@ -77,7 +77,7 @@ Host1: flush neighbors, ping Host2 and Host3 again. Observe the MAC-to-VTEP tabl
 ### Optional capture
 
 ```text
-sudo docker exec -it clab-vxlan-training-Leaf1 bash
+sudo docker exec -it Leaf1 bash
 tcpdump -ni eth1 udp port 4789
 ```
 

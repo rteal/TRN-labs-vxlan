@@ -27,3 +27,6 @@ All interfaces follow the revised topology.png. Host2 uses eth1 toward Leaf2 (ac
 
 ## Version 4 topology layout
 All ten topology YAML files reside in `labs/` and reference `../configs/dayN-state/NODE.cfg`. From the package root, deploy directly with `sudo containerlab deploy -t labs/day1-start.clab.yml`, or use the existing management scripts. The cEOS image tag is `arista/ceos:latest`; ensure your licensed local image is tagged accordingly. The Linux host image and network configurations are unchanged.
+
+## Version 7 container names
+All topology files use `prefix: ""`. Docker container names are now the node names (e.g. `Leaf1`, `Host1`). The CLI, host and validation scripts use these names. Destroy any previous version using its original topology before deploying version 7. Node names must be unique across running and stopped Docker containers on the server; do not run multiple training fabrics with these names simultaneously.

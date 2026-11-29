@@ -2,3 +2,5 @@ Version 3: all ten YAML checkpoints parsed; 32 unique endpoints per topology; ea
 Version 4: 10 YAML files parsed, 80 relative startup paths verified, six scripts passed Bash syntax checks. No runtime validation.
 
 Version 5: all ten topology host endpoints and startup paths verified; host interface commands updated; no live runtime validation.
+
+Version 7: all ten YAML files parsed with empty prefix; 80 startup paths checked; six scripts passed Bash syntax checks. No live runtime validation.

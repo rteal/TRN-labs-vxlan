@@ -1,4 +1,5 @@
 name: vxlan-training
+prefix: ""
 mgmt:
   network: vxlan-training-mgmt
   ipv4-subnet: 172.30.30.0/24

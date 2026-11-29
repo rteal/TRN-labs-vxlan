@@ -2,7 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $# == 2 && $1 =~ ^[1-5]$ && $2 =~ ^(start|complete)$ ]] || { echo 'Usage: deploy.sh DAY start|complete'; exit 2; }
-if [[ -d clab-vxlan-training ]] || [[ -n $(sudo docker ps -aq --filter name=^/clab-vxlan-training-) ]]; then
- echo 'Existing lab detected. Run scripts/destroy.sh first.'; exit 1
-fi
+# Container names are global when prefix is empty.
+for node in Spine1 Spine2 Leaf1 Leaf2 Leaf3 Border1 Border2 ExtRTR Host1 Host2 Host3; do
+ if [[ -n $(sudo docker ps -aq --filter "name=^/${node}$")$(sudo docker ps -aq --filter "name=^/clab-vxlan-training-${node}$") ]]; then
+  echo "Existing container name conflict: $node. Remove the old lab or resolve the conflict first."; exit 1
+ fi
+done
 sudo containerlab deploy -t "labs/day$1-$2.clab.yml"
