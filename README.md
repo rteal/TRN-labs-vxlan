@@ -23,7 +23,7 @@ Static file checks only; no Docker or licensed cEOS runtime is available in the 
 References: https://containerlab.dev/manual/kinds/ceos/ ; https://www.arista.com/en/um-eos/eos-vxlan-configuration ; https://www.arista.com/en/um-eos/eos-configuring-evpn ; https://www.arista.com/en/um-eos/eos-sample-configurations ; https://www.rfc-editor.org/rfc/rfc8950.html ; https://lab-it-up.com/arista-vxlan-evpn-bgp-unnumbered/ .
 
 ## Version 3 interface numbering
-All interfaces follow the revised topology.png. Host2 uses e1-1 toward Leaf2 (active on Days 1–4), e1-2 toward Leaf1 (enabled on Day 5). Day 4 converts Leaf3 Ethernet1 to Spine1 Ethernet3. Border external ports are Ethernet3. IP addresses and ASNs are unchanged.
+All interfaces follow the revised topology.png. Host2 uses eth1 toward Leaf2 (active on Days 1–4), eth2 toward Leaf1 (enabled on Day 5). Day 4 converts Leaf3 Ethernet1 to Spine1 Ethernet3. Border external ports are Ethernet3. IP addresses and ASNs are unchanged.
 
 ## Version 4 topology layout
 All ten topology YAML files reside in `labs/` and reference `../configs/dayN-state/NODE.cfg`. From the package root, deploy directly with `sudo containerlab deploy -t labs/day1-start.clab.yml`, or use the existing management scripts. The cEOS image tag is `arista/ceos:latest`; ensure your licensed local image is tagged accordingly. The Linux host image and network configurations are unchanged.

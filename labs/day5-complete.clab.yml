@@ -44,8 +44,8 @@ topology:
       image: ghcr.io/aristanetworks/aclabs/host-ubuntu
       mgmt-ipv4: 172.30.30.202
       exec:
-      - ip link set e1-1 up
-      - ip addr add 192.168.10.11/24 dev e1-1
+      - ip link set eth1 up
+      - ip addr add 192.168.10.11/24 dev eth1
       - ip route replace 192.168.0.0/16 via 192.168.10.1
       - ip route replace 172.16.100.0/24 via 192.168.10.1
     Host2:
@@ -54,12 +54,12 @@ topology:
       mgmt-ipv4: 172.30.30.203
       exec:
       - ip link add bond0 type bond mode 802.3ad miimon 100
-      - ip link set e1-2 down
-      - ip link set e1-1 down
-      - ip link set e1-2 master bond0
-      - ip link set e1-1 master bond0
-      - ip link set e1-2 up
-      - ip link set e1-1 up
+      - ip link set eth2 down
+      - ip link set eth1 down
+      - ip link set eth2 master bond0
+      - ip link set eth1 master bond0
+      - ip link set eth2 up
+      - ip link set eth1 up
       - ip link set bond0 up
       - ip addr add 192.168.10.12/24 dev bond0
       - ip route replace 192.168.0.0/16 via 192.168.10.1
@@ -69,8 +69,8 @@ topology:
       image: ghcr.io/aristanetworks/aclabs/host-ubuntu
       mgmt-ipv4: 172.30.30.204
       exec:
-      - ip link set e1-1 up
-      - ip addr add 192.168.20.13/24 dev e1-1
+      - ip link set eth1 up
+      - ip addr add 192.168.20.13/24 dev eth1
       - ip route replace 192.168.0.0/16 via 192.168.20.1
       - ip route replace 172.16.100.0/24 via 192.168.20.1
   links:
@@ -112,13 +112,13 @@ topology:
     - ExtRTR:eth2
   - endpoints:
     - Leaf1:eth3
-    - Host1:e1-1
+    - Host1:eth1
   - endpoints:
     - Leaf1:eth4
-    - Host2:e1-2
+    - Host2:eth2
   - endpoints:
     - Leaf2:eth3
-    - Host2:e1-1
+    - Host2:eth1
   - endpoints:
     - Leaf3:eth3
-    - Host3:e1-1
+    - Host3:eth1
