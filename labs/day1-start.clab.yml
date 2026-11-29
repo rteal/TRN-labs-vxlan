@@ -5,108 +5,108 @@ mgmt:
 topology:
   kinds:
     arista_ceos:
-      image: ceos:4.33.11.2M
+      image: arista/ceos:latest
   nodes:
     Spine1:
       kind: arista_ceos
-      startup-config: configs/day2-start/Spine1.cfg
+      startup-config: ../configs/day1-start/Spine1.cfg
       mgmt-ipv4: 172.30.30.51
     Spine2:
       kind: arista_ceos
-      startup-config: configs/day2-start/Spine2.cfg
+      startup-config: ../configs/day1-start/Spine2.cfg
       mgmt-ipv4: 172.30.30.52
     Leaf1:
       kind: arista_ceos
-      startup-config: configs/day2-start/Leaf1.cfg
+      startup-config: ../configs/day1-start/Leaf1.cfg
       mgmt-ipv4: 172.30.30.61
     Leaf2:
       kind: arista_ceos
-      startup-config: configs/day2-start/Leaf2.cfg
+      startup-config: ../configs/day1-start/Leaf2.cfg
       mgmt-ipv4: 172.30.30.62
     Leaf3:
       kind: arista_ceos
-      startup-config: configs/day2-start/Leaf3.cfg
+      startup-config: ../configs/day1-start/Leaf3.cfg
       mgmt-ipv4: 172.30.30.63
     Border1:
       kind: arista_ceos
-      startup-config: configs/day2-start/Border1.cfg
+      startup-config: ../configs/day1-start/Border1.cfg
       mgmt-ipv4: 172.30.30.71
     Border2:
       kind: arista_ceos
-      startup-config: configs/day2-start/Border2.cfg
+      startup-config: ../configs/day1-start/Border2.cfg
       mgmt-ipv4: 172.30.30.72
     ExtRTR:
       kind: arista_ceos
-      startup-config: configs/day2-start/ExtRTR.cfg
+      startup-config: ../configs/day1-start/ExtRTR.cfg
       mgmt-ipv4: 172.30.30.150
     Host1:
       kind: linux
-      image: vxlan-host:1.0
+      image: ghcr.io/aristanetworks/aclabs/host-ubuntu
       mgmt-ipv4: 172.30.30.202
       exec:
       - ip link set e1-1 up
       - ip addr add 192.168.10.11/24 dev e1-1
     Host2:
       kind: linux
-      image: vxlan-host:1.0
+      image: ghcr.io/aristanetworks/aclabs/host-ubuntu
       mgmt-ipv4: 172.30.30.203
       exec:
-      - ip link set e1-1 down
-      - ip link set e1-2 up
-      - ip addr add 192.168.10.12/24 dev e1-2
+      - ip link set e1-2 down
+      - ip link set e1-1 up
+      - ip addr add 192.168.10.12/24 dev e1-1
     Host3:
       kind: linux
-      image: vxlan-host:1.0
+      image: ghcr.io/aristanetworks/aclabs/host-ubuntu
       mgmt-ipv4: 172.30.30.204
       exec:
       - ip link set e1-1 up
       - ip addr add 192.168.10.13/24 dev e1-1
   links:
   - endpoints:
-    - Border1:eth33
-    - Spine1:eth9
-  - endpoints:
-    - Border1:eth34
-    - Spine2:eth9
-  - endpoints:
-    - Border2:eth33
-    - Spine1:eth8
-  - endpoints:
-    - Border2:eth34
-    - Spine2:eth8
-  - endpoints:
-    - Spine1:eth2
-    - Leaf1:eth53
-  - endpoints:
-    - Spine1:eth3
-    - Leaf2:eth53
-  - endpoints:
-    - Spine1:eth4
-    - Leaf3:eth53
-  - endpoints:
-    - Spine2:eth2
-    - Leaf1:eth54
-  - endpoints:
-    - Spine2:eth3
-    - Leaf2:eth54
-  - endpoints:
-    - Spine2:eth4
-    - Leaf3:eth54
-  - endpoints:
     - Border1:eth1
-    - ExtRTR:eth1
+    - Spine1:eth4
+  - endpoints:
+    - Border1:eth2
+    - Spine2:eth4
   - endpoints:
     - Border2:eth1
+    - Spine1:eth5
+  - endpoints:
+    - Border2:eth2
+    - Spine2:eth5
+  - endpoints:
+    - Spine1:eth1
+    - Leaf1:eth1
+  - endpoints:
+    - Spine1:eth2
+    - Leaf2:eth1
+  - endpoints:
+    - Spine1:eth3
+    - Leaf3:eth1
+  - endpoints:
+    - Spine2:eth1
+    - Leaf1:eth2
+  - endpoints:
+    - Spine2:eth2
+    - Leaf2:eth2
+  - endpoints:
+    - Spine2:eth3
+    - Leaf3:eth2
+  - endpoints:
+    - Border1:eth3
+    - ExtRTR:eth1
+  - endpoints:
+    - Border2:eth3
     - ExtRTR:eth2
   - endpoints:
-    - Leaf1:eth1
+    - Leaf1:eth3
     - Host1:e1-1
   - endpoints:
-    - Leaf1:eth2
-    - Host2:e1-1
-  - endpoints:
-    - Leaf2:eth1
+    - Leaf1:eth4
     - Host2:e1-2
   - endpoints:
-    - Leaf3:eth1
+    - Leaf2:eth3
+    - Host2:e1-1
+  - endpoints:
+    - Leaf3:eth3
     - Host3:e1-1

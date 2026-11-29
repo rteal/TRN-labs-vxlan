@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 if [[ -d clab-vxlan-training ]] || [[ -n $(sudo docker ps -aq --filter name=^/clab-vxlan-training-) ]]; then
  echo 'Existing lab detected. Run scripts/destroy.sh first.'; exit 1
 fi
-sudo containerlab deploy -t "day$1-$2.clab.yml"
+sudo containerlab deploy -t "labs/day$1-$2.clab.yml"

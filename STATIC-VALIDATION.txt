@@ -1,1 +1,2 @@
-PASS: 10 YAML files parsed; 11 nodes and 16 links per checkpoint; 32 unique endpoints; 80 startup configs resolved; management IPs unique; adjacent checkpoints match; 7 Bash scripts syntax-checked. No runtime test: Docker/Containerlab/cEOS unavailable in authoring environment.
+Version 3: all ten YAML checkpoints parsed; 32 unique endpoints per topology; each cEOS endpoint has matching startup interface. No live runtime validation.
+Version 4: 10 YAML files parsed, 80 relative startup paths verified, six scripts passed Bash syntax checks. No runtime validation.

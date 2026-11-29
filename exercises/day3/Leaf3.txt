@@ -6,7 +6,7 @@ ip routing vrf TENANT-A
 ip virtual-router mac-address 00:1c:73:00:00:99
 vlan 20
 exit
-interface Ethernet1
+interface Ethernet3
  switchport access vlan 20
 exit
 interface Vlan20

@@ -1,6 +1,6 @@
 enable
 configure terminal
-interface Ethernet1
+interface Ethernet3
  shutdown
 exit
 interface Port-Channel10
@@ -13,7 +13,7 @@ interface Port-Channel10
  exit
  no shutdown
 exit
-interface Ethernet1
+interface Ethernet3
  channel-group 10 mode active
  no shutdown
 end

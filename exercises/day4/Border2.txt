@@ -8,7 +8,7 @@ interface Vxlan1
  vxlan udp-port 4789
  vxlan vrf TENANT-A vni 50001
 exit
-interface Ethernet1
+interface Ethernet3
  no switchport
  vrf TENANT-A
  ip address 10.0.1.2/31
