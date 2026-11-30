@@ -4,6 +4,99 @@
 
 Five progressive 30-minute exercises | Arista cEOS + Containerlab. Start each day from its designated checkpoint. The topology and addressing remain consistent; only the overlay and selected underlay adjacency change.
 
+## Getting started — Accessing your Arista Labs environment
+
+Complete this orientation before the Day 1 exercise. The screenshots show the provisioned sandbox workflow.
+
+### 0.1–0.2 | Invitation and login
+
+Before training, each participant receives a personalized Arista Labs email. Use your own link and password; do not share them.
+
+> Hello __________!
+> 
+> Your lab module has been provisioned on Arista Labs. Arista Labs is a demonstration environment where you can test-drive Arista software.
+> 
+> Labs Login Link: [Your personalized link]
+> 
+> Coder Password: [Your assigned password]
+> 
+> Use the provided link to gain access to the lab. Further instructions will be provided on the lab’s webpage.
+> 
+> If you have any questions or need some help getting started, please contact labs-eng@arista.com.
+> 
+> Have fun and don’t worry! This is your dedicated lab environment; you can’t break a thing.
+> 
+> labs.arista.com — Arista Networks
+
+Click Labs Login Link. On the Welcome to code-server screen, enter the Coder Password from your email in PASSWORD and click SUBMIT.
+
+![login](lab-access/01-login.png)
+
+### 0.3 | Explore the provisioned workspace
+
+After login, the Sandbox Dashboard opens in browser-based Visual Studio Code. The training files are already present in /sandbox; no import, clone or new project is required.
+
+![workspace](lab-access/02-workspace.png)
+
+Explorer: configs/ contains startup configurations; exercises/ contains student commands; labs/ contains topology YAML; scripts/ contains management tools. Student-Guide.md is the interactive workbook, topology.png is the network drawing, and addressing-plan.csv lists addresses and interfaces.
+
+The example dashboard reports cEOS-lab 4.37.0F, Containerlab 0.83.0, AVD 6.5.0, 16 CPUs, 64 GB RAM and 128 GB storage. Actual provisioned versions may differ.
+
+### 0.4 | Open a terminal
+
+Click the menu in the upper-left corner of VS Code, then choose Terminal > New Terminal.
+
+![new terminal](lab-access/03-new-terminal.png)
+
+A shell opens in an editor tab. Confirm the prompt shows /sandbox (or run pwd). This is the directory containing the training files.
+
+![terminal](lab-access/04-terminal.png)
+
+### 0.5 | Open the workbook beside the terminal
+
+In Explorer, right-click Student-Guide.md and select Open to the Side as shown. If the raw Markdown opens, use Open Preview or the Markdown preview icon to display the formatted guide in the right editor group.
+
+![guide menu](lab-access/05-guide-menu.png)
+
+Keep the terminal on the left and the formatted Student Guide on the right. Scroll the guide independently to follow the exercises.
+
+![guide preview](lab-access/06-guide-preview.png)
+
+### 0.6 | Start Day 1
+
+With the terminal and workbook side by side, scroll to Access and workflow. Deploy only when instructed. If a lab is already running, check with the instructor before resetting it.
+
+![ready](lab-access/07-ready.png)
+
+```bash
+bash scripts/deploy.sh 1 start
+```
+
+Run the command from /sandbox. Containerlab parses the topology, creates the management network and may pull the Linux host image on first deployment.
+
+![deploying](lab-access/08-deploying.png)
+
+### 0.7 | Verify deployment and access devices
+
+Wait until deployment returns to the shell prompt. The example output lists all 11 devices as running: eight cEOS nodes and three Linux hosts. Running containers do not by themselves prove that BGP or VXLAN is operational.
+
+![deployed](lab-access/09-deployed.png)
+
+Use the following commands in the workspace terminal. Exit each device session before issuing another workspace command, or open another terminal.
+
+```bash
+bash scripts/cli.sh Leaf1
+bash scripts/host.sh Host1
+```
+
+The first command opens the EOS CLI; the second opens a Linux host shell. Use the Day 1 verification commands in the workbook to check underlay reachability. To recover a lab, consult your instructor before running the reset script; it destroys the existing lab and discards unsaved changes.
+
+```bash
+bash scripts/reset.sh 1 start
+```
+
+---
+
 ![Lab topology](topology.png)
 
 ### Access and workflow
@@ -20,6 +113,18 @@ From the lab package root, paste the specified exercises/dayN/NODE.txt into the 
 ## Day 1 | Manual flood lists
 
 Goal: connect three VLAN 10 endpoints without EVPN and demonstrate BUM ingress replication. Host2 uses Leaf2 only.
+
+### Head-end replication (HER) — why the flood list matters
+
+Head-end replication (HER), also called ingress replication, is the data-plane mechanism used to distribute broadcast, unknown-unicast and multicast (BUM) traffic. The ingress VTEP creates a separate outer unicast VXLAN packet for each remote VTEP in the effective flood list for the VNI. The inner Ethernet frame is unchanged. The routed underlay does not need multicast routing for HER.
+
+**Day 1 packet walk:** Host1 sends an ARP request for Host3 in VLAN 10 / VNI 10010. Leaf1 (10.255.1.11) sends one VXLAN copy to Leaf2 (10.255.1.12) and one to Leaf3 (10.255.1.13), both using UDP destination port 4789. The remote leaves decapsulate and flood locally. Host3 replies; after MAC learning, known unicast normally needs only one remote copy.
+
+**Scaling:** N participating VTEPs require N − 1 remote destinations per VTEP and N × (N − 1) directed manual list entries for a full mesh in one VNI. Three VTEPs require six entries and two remote copies per flooded frame. Day 2 EVPN Type 3 IMET routes automate membership discovery; HER still replicates the remaining BUM traffic. Type 2 routes distribute MAC/IP reachability and may enable ARP suppression when configured.
+
+![VXLAN capability comparison](L2VXLAN.png)
+
+*Teaching qualification:* The supplied comparison describes the manual Layer 2-only lab versus the EVPN symmetric IRB design taught here. Static VXLAN can be combined with centralized or other routing designs; EVPN is not universally required for inter-subnet routing. Type 5 is not mandatory for every EVPN routed host flow, and ARP suppression requires platform support and suitable MAC/IP bindings and configuration.
 
 ### 0–8 min | Orientation and underlay
 
