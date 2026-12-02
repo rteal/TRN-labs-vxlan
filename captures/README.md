@@ -1,0 +1,3 @@
+# VXLAN packet captures
+
+Use two workspace terminals. In one, run `bash scripts/capture.sh Leaf1 day1` and in another generate traffic. The capture lasts 20 seconds and writes two PCAPs under this directory. Run from the package root. Day 3 use `day3-asym` and `day3-sym` as labels. Inspect with `sudo tcpdump -nn -e -vv -r captures/day1-eth1.pcap` (repeat for eth2). If tcpdump cannot see VXLAN on the cEOS Linux ports, inspect interface mapping or use a verified instructor capture; never invent observations. PCAPs are generated live and not included. Host tcpdump can verify inner frames but not the outer tunnel VNI.

@@ -1,13 +1,13 @@
 # VXLAN / EVPN training lab
 
-Five 30-minute labs. Read the Student Guide and Instructor Guide before deployment.
+Five 40-minute labs. Read the Student Guide and Instructor Guide before deployment.
 
 ## Start on your Ubuntu lab server
 
 - Install Docker and Containerlab; import your licensed cEOS image as `arista/ceos:latest`.
 - Linux hosts use `ghcr.io/aristanetworks/aclabs/host-ubuntu`; Containerlab pulls the image if missing. No local build is needed.
 - Before Day 5, run `sudo modprobe bonding` on the lab server if bonding is not already available.
-- Confirm management subnet 172.30.30.0/24 does not overlap existing Docker networks; edit all 10 YAML files if needed, including static mgmt addresses.
+- Confirm management subnet 172.30.30.0/24 does not overlap existing Docker networks; edit all 11 YAML files if needed, including static mgmt addresses.
 - Run `bash scripts/deploy.sh 1 start` and wait for EOS and BGP convergence.
 - Enter `bash scripts/cli.sh Leaf1` or `bash scripts/host.sh Host1`.
 - Paste the contents of `exercises/dayN/NODE.txt` into the corresponding EOS CLI as directed by the student guide. Do not paste full checkpoint configs into a live CLI.
@@ -26,7 +26,12 @@ References: https://containerlab.dev/manual/kinds/ceos/ ; https://www.arista.com
 All interfaces follow the revised topology.png. Host2 uses eth1 toward Leaf2 (active on Days 1–4), eth2 toward Leaf1 (enabled on Day 5). Day 4 converts Leaf3 Ethernet1 to Spine1 Ethernet3. Border external ports are Ethernet3. IP addresses and ASNs are unchanged.
 
 ## Version 4 topology layout
-All ten topology YAML files reside in `labs/` and reference `../configs/dayN-state/NODE.cfg`. From the package root, deploy directly with `sudo containerlab deploy -t labs/day1-start.clab.yml`, or use the existing management scripts. The cEOS image tag is `arista/ceos:latest`; ensure your licensed local image is tagged accordingly. The Linux host image and network configurations are unchanged.
+All eleven topology YAML files reside in `labs/` and reference `../configs/dayN-state/NODE.cfg`. From the package root, deploy directly with `sudo containerlab deploy -t labs/day1-start.clab.yml`, or use the existing management scripts. The cEOS image tag is `arista/ceos:latest`; ensure your licensed local image is tagged accordingly. The Linux host image and network configurations are unchanged.
 
 ## Version 7 container names
 All topology files use `prefix: ""`. Docker container names are now the node names (e.g. `Leaf1`, `Host1`). The CLI, host and validation scripts use these names. Destroy any previous version using its original topology before deploying version 7. Node names must be unique across running and stopped Docker containers on the server; do not run multiple training fabrics with these names simultaneously.
+
+## Version 10 — expanded 40-minute labs
+Day 3 adds an intermediate `day3-asymmetric` checkpoint: `bash scripts/reset.sh 3 asymmetric` (destructive). Normal student workflow is incremental: apply `exercises/day3/asymmetric/` then `exercises/day3/symmetric/`. The previous Day 3 root CLI files remain a direct symmetric-only fallback from day3-start. Existing ten start/complete snapshots are unchanged. Worksheets and `scripts/capture.sh` support the new observation exercises. All new configurations, capture visibility, DF behavior, and convergence require live validation in the provisioned sandbox.
+
+The supervised `scripts/df-probe.sh` temporarily tags VLAN 10 on Host3 and restores Leaf3 Ethernet3 to access VLAN 20. See instructor guide for manual recovery. This probe is not included in startup configs.

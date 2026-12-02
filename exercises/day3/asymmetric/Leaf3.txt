@@ -1,0 +1,31 @@
+enable
+configure terminal
+vrf instance TENANT-A
+exit
+ip routing vrf TENANT-A
+ip virtual-router mac-address 00:1c:73:00:00:99
+vlan 20
+exit
+interface Ethernet3
+ switchport access vlan 20
+exit
+interface Vlan10
+ vrf TENANT-A
+ ip address virtual 192.168.10.1/24
+ no autostate
+ no shutdown
+exit
+interface Vlan20
+ vrf TENANT-A
+ ip address virtual 192.168.20.1/24
+ no shutdown
+exit
+interface Vxlan1
+ vxlan vlan 20 vni 10020
+exit
+router bgp 65103
+ vlan 20
+  rd 10.255.0.13:10020
+  route-target both 10020:10020
+  redistribute learned
+end

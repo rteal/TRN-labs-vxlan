@@ -1,0 +1,13 @@
+enable
+configure terminal
+no interface Vlan10
+interface Vxlan1
+ vxlan vrf TENANT-A vni 50001
+exit
+router bgp 65103
+ vrf TENANT-A
+  rd 10.255.0.13:50001
+  route-target import evpn 50001:50001
+  route-target export evpn 50001:50001
+  redistribute connected
+end

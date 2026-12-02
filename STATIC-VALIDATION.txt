@@ -4,3 +4,5 @@ Version 4: 10 YAML files parsed, 80 relative startup paths verified, six scripts
 Version 5: all ten topology host endpoints and startup paths verified; host interface commands updated; no live runtime validation.
 
 Version 7: all ten YAML files parsed with empty prefix; 80 startup paths checked; six scripts passed Bash syntax checks. No live runtime validation.
+
+Version 10: expanded 40-minute labs. 11 YAML checkpoints, 88 startup configs, 32 unique interface endpoints per topology, unique management addresses, 88 relative paths checked. Original ten start/complete YAML files and 80 cEOS configs are byte-for-byte identical to v9. Daily transitions remain identical. All eight management/capture/probe scripts pass Bash syntax validation; script executable bits are set. Five worksheets and six incremental Day 3 CLI snippets added. New asymmetric IRB, capture and DF probe require live validation. No actual PCAPs included. Course schedule: 5 x (130 instruction + 10 break + 40 lab) = 900 minutes.

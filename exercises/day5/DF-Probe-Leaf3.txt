@@ -1,0 +1,7 @@
+enable
+configure terminal
+interface Ethernet3
+ switchport trunk native vlan 20
+ switchport trunk allowed vlan 10,20
+ switchport mode trunk
+end
