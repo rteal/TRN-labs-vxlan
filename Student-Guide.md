@@ -159,7 +159,7 @@ end
 show vxlan flood vtep
 ```
 
-Host1: run ip neigh flush dev eth1, then ping -c 3 192.168.10.13. Predict the result and compare it with a ping to Host2.
+Host1: run sudo ip neigh flush dev eth1, then ping -c 3 192.168.10.13. Predict the result and compare it with a ping to Host2.
 
 ## Day 1 | Observe and restore
 
@@ -179,21 +179,25 @@ Host1: flush neighbors, ping Host2 and Host3 again. Observe the MAC-to-VTEP tabl
 
 ### Capture and compare HER with known unicast (10 minutes)
 
-Use a second workspace terminal. Start the bounded capture from /sandbox:
+Open two additional workspace terminals (not EOS CLI sessions). Start one live capture on each Leaf1 uplink. Run the first command in terminal A and the second in terminal B:
 
 ```bash
-bash scripts/capture.sh Leaf1 day1
+sudo docker exec -it Leaf1 tcpdump -nn -e -vv -s 0 -i eth1 'udp dst port 4789'
 ```
 
-While it runs, on Host1 flush neighbors and ping Host3; then repeat the ping without flushing.
+```bash
+sudo docker exec -it Leaf1 tcpdump -nn -e -vv -s 0 -i eth2 'udp dst port 4789'
+```
+
+Keep both captures running. In a third terminal connected to Host1, flush neighbors and ping Host3; then repeat the ping without flushing.
 
 ```bash
-ip neigh flush dev eth1
+sudo ip neigh flush dev eth1
 ping -c 4 192.168.10.13
 ping -c 4 192.168.10.13
 ```
 
-Inspect the printed decode or read both PCAPs in `captures/`. Identify outer source 10.255.1.11, remote destinations .12 and .13, UDP 4789, VNI 10010, inner broadcast MAC and ARP. Count copies of a single ARP request (expected two across the uplinks), then a single learned unicast echo request (expected one). Do not count replies or duplicate observations as additional replicas. If capture visibility is unavailable, use a verified instructor capture or mark not observed; host-side ARP alone cannot prove the outer VNI. Record results in `worksheets/Day1-HER.md`.
+Press Ctrl+C in both capture terminals when the pings finish. Inspect the live tcpdump output from both uplinks. Identify outer source 10.255.1.11, remote destinations .12 and .13, UDP 4789, VNI 10010, inner broadcast MAC and ARP. Count copies of a single ARP request (expected two across the uplinks), then a single learned unicast echo request (expected one). Do not count replies or duplicate observations as additional replicas. If capture visibility is unavailable, use a verified instructor capture or mark not observed; host-side ARP alone cannot prove the outer VNI. Record results in `worksheets/Day1-HER.md`.
 
 ### Knowledge check (2 minutes)
 
@@ -307,7 +311,7 @@ Scoped routes preserve the Docker management default. If necessary the instructo
 
 ### Verify asymmetric forwarding (5 minutes)
 
-Ping Host3 from Host1, and Host1 from Host3. On Leaf1 and Leaf3 inspect `show ip route vrf TENANT-A`, `show ip arp vrf TENANT-A`, `show bgp evpn route-type mac-ip`, `show interfaces Vxlan1`. Capture from Leaf1 using `bash scripts/capture.sh Leaf1 day3-asym` while pinging. Expected request VNI 10020, reply VNI 10010; inner destination MAC is the destination host. Record actual results. If forwarding does not work, check SVI state, VNI mapping, neighbor resolution and MAC/IP bindings; consult instructor.
+Ping Host3 from Host1, and Host1 from Host3. On Leaf1 and Leaf3 inspect `show ip route vrf TENANT-A`, `show ip arp vrf TENANT-A`, `show bgp evpn route-type mac-ip`, `show interfaces Vxlan1`. Repeat the Day 1 manual tcpdump captures on Leaf1 eth1 and eth2 while pinging. Stop both with Ctrl+C; record the asymmetric results before migrating. Expected request VNI 10020, reply VNI 10010; inner destination MAC is the destination host. Record actual results. If forwarding does not work, check SVI state, VNI mapping, neighbor resolution and MAC/IP bindings; consult instructor.
 
 ### Migrate to symmetric IRB (10 minutes)
 
@@ -315,7 +319,7 @@ Paste `exercises/day3/symmetric/LeafN.txt` on all three leaves. These remove unn
 
 ### Compare both architectures (7 minutes)
 
-Repeat the capture: `bash scripts/capture.sh Leaf1 day3-sym`. From Host1 ping 192.168.20.13, from Host3 ping 192.168.10.11. Expected L3 VNI 50001 both directions for routed flows. Compare inner destination MAC (egress router versus destination host), SVI placement and tenant route tables. Complete `worksheets/Day3-IRB-Comparison.md`. If captures are unavailable, distinguish predicted behavior from evidence.
+Restart the Day 1 manual tcpdump captures on Leaf1 eth1 and eth2. From Host1 ping 192.168.20.13, from Host3 ping 192.168.10.11. Stop both with Ctrl+C and compare with your asymmetric observations. Expected L3 VNI 50001 both directions for routed flows. Compare inner destination MAC (egress router versus destination host), SVI placement and tenant route tables. Complete `worksheets/Day3-IRB-Comparison.md`. If captures are unavailable, distinguish predicted behavior from evidence.
 
 ### Inspect routed EVPN advertisements (3 minutes)
 
