@@ -2,7 +2,6 @@
 
 # Hands-on lab workbook
 
-Five progressive 40-minute exercises | Arista cEOS + Containerlab. Start each day from its designated checkpoint. The topology and addressing remain consistent; only the overlay and selected underlay adjacency change.
 
 ## Getting started — Accessing your Arista Labs environment
 
@@ -62,9 +61,11 @@ Keep the terminal on the left and the formatted Student Guide on the right. Scro
 
 ![guide preview](lab-access/06-guide-preview.png)
 
+*The screenshots in this orientation show the earlier 40-minute workbook; Day 2 now runs for 90 minutes.*
+
 ### 0.6 | Start Day 1
 
-With the terminal and workbook side by side, scroll to Access and workflow. Deploy only when instructed. If a lab is already running, check with the instructor before resetting it.
+With the terminal and workbook side by side, scroll to Access and workflow. Deploy only when instructed. 
 
 ![ready](lab-access/07-ready.png)
 
@@ -124,7 +125,7 @@ Head-end replication (HER), also called ingress replication, is the data-plane m
 
 ![VXLAN capability comparison](L2VXLAN.png)
 
-### Orientation and underlay (8 minutes)
+### Orientation and underlay
 
 ```text
 show ip bgp summary
@@ -134,7 +135,7 @@ ping 10.255.1.13 source 10.255.1.11
 
 On Leaf1, confirm both underlay neighbors and the remote VTEP route. Host1 is .11, Host2 .12, Host3 .13 in 192.168.10.0/24.
 
-### Configure VXLAN (10 minutes)
+### Configure VXLAN
 
 Paste the Day 1 CLI files on Leaf1, Leaf2 and Leaf3. Each configures VNI 10010 and the two remote VTEPs. Example on Leaf1:
 
@@ -146,9 +147,9 @@ interface Vxlan1
  vxlan vlan 10 flood vtep 10.255.1.12 10.255.1.13
 ```
 
-### Break before learning (5 minutes)
+### Break before learning
 
-Before generating traffic toward Host3, remove its entry from Leaf1. Inspect the effective list; other sources can dynamically add a VTEP on some EOS releases. If Leaf3 is already learned, use the instructor recovery notes.
+Before generating traffic toward Host3, remove its entry from Leaf1. Inspect the effective list; other sources can dynamically add a VTEP on some EOS releases. 
 
 ```text
 configure terminal
@@ -163,7 +164,7 @@ Host1: run sudo ip neigh flush dev eth1, then ping -c 3 192.168.10.13. Predict t
 
 ## Day 1 | Observe and restore
 
-### Restore and observe (5 minutes)
+### Restore and observe
 
 ```text
 configure terminal
@@ -177,7 +178,7 @@ show mac address-table
 
 Host1: flush neighbors, ping Host2 and Host3 again. Observe the MAC-to-VTEP table. The ingress VTEP creates one outer unicast VXLAN frame per remote VTEP in the effective flood list for a broadcast.
 
-### Capture and compare HER with known unicast (10 minutes)
+### Capture and compare HER with known unicast
 
 Open two additional workspace terminals (not EOS CLI sessions). Start one live capture on each Leaf1 uplink. Run the first command in terminal A and the second in terminal B:
 
@@ -197,62 +198,277 @@ ping -c 4 192.168.10.13
 ping -c 4 192.168.10.13
 ```
 
-Press Ctrl+C in both capture terminals when the pings finish. Inspect the live tcpdump output from both uplinks. Identify outer source 10.255.1.11, remote destinations .12 and .13, UDP 4789, VNI 10010, inner broadcast MAC and ARP. Count copies of a single ARP request (expected two across the uplinks), then a single learned unicast echo request (expected one). Do not count replies or duplicate observations as additional replicas. If capture visibility is unavailable, use a verified instructor capture or mark not observed; host-side ARP alone cannot prove the outer VNI. Record results in `worksheets/Day1-HER.md`.
+Press Ctrl+C in both capture terminals when the pings finish. Inspect the live tcpdump output from both uplinks. Identify outer source 10.255.1.11, remote destinations .12 and .13, UDP 4789, VNI 10010, inner broadcast MAC and ARP. Count copies of a single ARP request (expected two across the uplinks), then a single learned unicast echo request (expected one). Do not count replies or duplicate observations as additional replicas. 
+Record results in `worksheets/Day1-HER.md`.
 
-### Knowledge check (2 minutes)
+### Knowledge check
 
 Why does underlay reachability survive an overlay membership error? How many manual entries are required for N fully participating VTEPs? Expected: independent layers; N × (N − 1). Run `bash scripts/validate.sh 1` from the workspace and restore the full flood lists.
 
-## Day 2 | EVPN Layer 2
+## Day 2 | BGP EVPN Layer 2
 
-### Baseline (5 minutes)
+**Student lab workbook • 90 minutes • Arista cEOS / Containerlab**
 
-```text
-show vxlan flood vtep
-show vxlan address-table
-show bgp evpn summary
+
+### Objectives
+
+- Migrate traditional VXLAN from manual flood lists to BGP EVPN.
+- Distinguish IPv4 underlay sessions from EVPN overlay sessions and trace next-hop preservation.
+- Correlate Type 3 IMET membership and Type 2 MAC/IP advertisements with installed forwarding state.
+- Use Wireshark through the Containerlab extension to inspect EVPN signaling, dynamic HER and known-unicast forwarding.
+- Diagnose a route-target mismatch and an overlay peering failure independently.
+- Restore the original Day 2 completed state for Day 3.
+
+### Lab topology and preparation
+
+![Version 14 lab topology](topology.png)
+
+The eight cEOS devices and three Linux hosts utilize the same interfaces from Day 1. VLAN 10 maps to VNI 10010. Host2 uses Leaf2 only and its second link remains down. 
+
+No tenant VRF, anycast gateway or external routing is needed today.
+
+<div class="pagebreak"></div>
+
+### Reference information
+
+| Device | BGP Loopback0 | VTEP Loopback1 | ASN |
+|---|---|---|---:|
+| Spine1 | 10.255.0.1 | — | 65000 |
+| Spine2 | 10.255.0.2 | — | 65000 |
+| Leaf1 | 10.255.0.11 | 10.255.1.11 | 65101 |
+| Leaf2 | 10.255.0.12 | 10.255.1.12 | 65102 |
+| Leaf3 | 10.255.0.13 | 10.255.1.13 | 65103 |
+| Border1 | 10.255.0.21 | 10.255.1.21 | 65201 |
+| Border2 | 10.255.0.22 | 10.255.1.22 | 65202 |
+
+| Host | Tenant IP /24 | Attachment |
+|---|---|---|
+| Host1 | 192.168.10.11 | Leaf1 Ethernet3 / eth1 |
+| Host2 | 192.168.10.12 | Leaf2 Ethernet3 / eth1 |
+| Host3 | 192.168.10.13 | Leaf3 Ethernet3 / eth1 |
+
+Common RT: `10010:10010`. Each leaf will use its own Loopback0 address followed by `:10010` as its RD. Leaf1 uplinks Ethernet1 and Ethernet2 correspond to Linux eth1 and eth2 inside its cEOS container.
+
+### Access and workflow
+
+Log in using your individual Arista Labs invitation. In the Sandbox Dashboard, 
+open Terminal > New Terminal and confirm `pwd` shows `/sandbox`. 
+
+Open this Markdown guide in preview beside the terminal. Refer to the Getting started section of this handbook for illustrated login steps.
+
+Deploy only if no lab is running; otherwise, reset to the Day 2 starting checkpoint. Reset destroys unsaved work.
+
+```bash
+bash scripts/deploy.sh 2 start
+## OR, if a lab is already running:
+bash scripts/reset.sh 2 start
 ```
 
-Start from day2-start. The manual lists are present, but no EVPN peering is active.
+Use `bash scripts/cli.sh Leaf1` to access EOS, or `bash scripts/host.sh Host1` to access a Linux host. Substitute the device name as needed. 
 
-### Establish the overlay (12 minutes)
+Run EOS commands in the switch CLI, Linux commands in the named host shell, and Docker commands in the workspace terminal. 
 
-Paste Day 2 CLI files on Spine1 and Spine2, then Leaf1, Leaf2, Leaf3, Border1 and Border2. Split the work across students if possible. Borders peer but do not originate tenant routes yet. Each leaf has a unique RD and a common VLAN 10 RT.
+
+<div class="pagebreak"></div>
+
+### Wireshark in the Containerlab extension
+
+Use the provisioned VS Code workspace rather than launching tcpdump or a capture script. Before the timed exercise, confirm the extension can open a capture.
+
+1. Select the **Containerlab** icon in the left Activity Bar. Expand the running `vxlan-training` lab, then expand **Leaf1** to reveal its interfaces.
+2. Select the capture/Wireshark icon beside `eth1`, or right-click the interface and choose **Capture**. If prompted for a capture method, choose **Wireshark VNC** (browser-based Wireshark). The exact menu label may differ with the installed extension version.
+3. Repeat for `eth2`; if the extension supports selecting multiple interfaces in a single capture, select both instead. Keep both capture views available because ECMP can distribute flows across uplinks.
+4. In Wireshark, use the display filter bar (not the capture filter) to enter the filters below. Press Enter. Expand protocol details in the packet-details pane. Stop via the red square when finished.
+
+| Display filter | What to inspect |
+|---|---|
+| `bgp` | BGP messages on the captured links |
+| `bgp && ip.addr == 10.255.0.11` | Leaf1 loopback-based overlay sessions |
+| `bgp.type == 2` | BGP UPDATE messages (inspect NLRI to distinguish address families) |
+| `vxlan` | VXLAN packets and VNI |
+| `vxlan && arp` | Encapsulated ARP requests/replies |
+| `vxlan && icmp` | Encapsulated ICMP traffic |
+| `vxlan.vni == 10010` | VLAN 10 overlay traffic |
+
+If no capture window opens, check that the lab is running and refresh the extension.
+
+Extension reference: [Containerlab VS Code extension](https://containerlab.dev/manual/gui/vsc-extension/) and [packet capture workflow](https://containerlab.app/guides/labs/). Menu wording is version-dependent. 
+
+<div class="pagebreak"></div>
+
+### Step 1 | Establish the EVPN overlay
+
+**Goal:** Build the control plane while retaining the existing static flood lists.
+
+Before applying any overlay configuration, start Wireshark captures on Leaf1 eth1 and eth2 as described above. Apply the display filter `bgp && ip.addr == 10.255.0.11`. Keep the captures running during configuration.
+
+Open the files in `exercises/day2/` in Explorer. Paste each complete incremental CLI file into its matching switch, in this order: Spine1, Spine2, Leaf1, Leaf2, Leaf3, Border1, Border2. Do not paste full startup configs.
+
+Review the following excerpt from `exercises/day2/Leaf1.txt` before applying that file:
 
 ```text
+router bgp 65101
+ neighbor 10.255.0.1 remote-as 65000
+ neighbor 10.255.0.1 update-source Loopback0
+ neighbor 10.255.0.1 ebgp-multihop 3
+ neighbor 10.255.0.1 send-community extended
+ vlan 10
+  rd 10.255.0.11:10010
+  route-target both 10010:10010
+  redistribute learned
+ exit
+ address-family evpn
+  neighbor 10.255.0.1 activate
+```
+
+This is an explanation excerpt, not the full configuration; the actual file also includes Spine2. The existing IPv4 peers use numbered links and the EVPN peers use Loopback0. 
+
+The spine files configure `next-hop-unchanged` on overlay neighbors so the originating VTEP remains the next hop rather than a spine.
+
+On Leaf1, Spine1 and Border1:
+
+```text
+show ip bgp summary
 show bgp evpn summary
+show running-config section router bgp
+```
+
+On Leaf1:
+
+```text
+show ip route 10.255.0.1
+show ip route 10.255.1.13
 show bgp evpn route-type imet
-show bgp evpn route-type mac-ip
 ```
 
-Expect two established EVPN peers per leaf and five per spine. Check that IMET routes from the two remote leaves use their originating VTEP IPs.
+| Device | Expected IPv4 peers | Expected EVPN peers | Observed EVPN peers |
+|---|---:|---:|---|
+| Leaf1 | 2 | 2 | |
+| Spine1 | 5 | 5 | |
+| Border1 | 2 | 2 | |
 
-### Remove static flood lists (5 minutes)
+**Wireshark observation:** 
+
+Locate a BGP OPEN for the loopback-based session and expand the optional parameters / multiprotocol capability. 
+
+Identify AFI 25 / SAFI 70 (L2VPN EVPN). Find UPDATE messages and inspect MP_REACH_NLRI, route type and next hop. Do not confuse the numbered IPv4 underlay session with the overlay. Record the peer loopbacks and whether the capability was advertised. Leave the capture running into Step 2 if practical.
+
+**Checkpoint:** 
+
+Two EVPN sessions per leaf and border, five per spine. Borders participate in the overlay but have no VLAN 10 service configured. If sessions do not establish, inspect loopback reachability, remote ASN, source interface and EVPN AF activation before moving on.
+
+<div class="pagebreak"></div>
+
+### Step 2 | Inspect Type 3 routes and migrate flood lists
+
+On Leaf1 and Spine1:
+
+```text
+show bgp evpn route-type imet
+show bgp evpn route-type imet detail
+```
+
+Identify the Type 3 routes originated by Leaf2 and Leaf3. Record RD, RT, originating VTEP/next hop and VNI where displayed. A route can have multiple paths through the spines; count unique originating VTEPs, not BGP paths. Local-origin next-hop display may differ from received routes.
+
+| Origin | RD | RT | Remote VTEP | VNI |
+|---|---|---|---|---|
+| Leaf2 | | | | |
+| Leaf3 | | | | |
+
+In Wireshark, use `bgp.type == 2` with the Leaf1 loopback filter to examine a captured IMET advertisement. Expand MP_REACH_NLRI and the EVPN NLRI; identify route type 3, RD, originating router IP and the PMSI tunnel attribute (ingress replication), where decoded. Compare the advertised next hop with the CLI.
+
+After EVPN is established, remove manual lists on **all three leaves**:
 
 ```text
 configure terminal
 interface Vxlan1
  no vxlan vlan 10 flood vtep
 end
+show running-config interfaces Vxlan1
+show interfaces Vxlan1
 show vxlan flood vtep
 ```
 
-Repeat on all three leaves after EVPN is up. Generate Host1-to-Host2 and Host1-to-Host3 pings.
+Repeat Host1 pings to Host2 and Host3. Check that the effective flood list still contains the other two leaf VTEPs. Look for EVPN as the flood-list source where EOS displays it. Static configuration must be absent, and the actual imported IMET membership must agree with the forwarding list.
 
-### Compare forwarding state (6 minutes)
+**Question:** 
+
+Why do the border switches not appear in the VLAN 10 flood list, even though they have EVPN peers?
+
+Answer: ___________________________________________________________
+
+**Checkpoint:** 
+
+Connectivity survives removal of the manual lists. The replication mechanism remains HER; EVPN now supplies membership.
+
+<div class="pagebreak"></div>
+
+### Step 3 | Trace Type 2 endpoint advertisements
+
+Keep or restart the overlay BGP capture before generating host traffic. On Host3, record the real MAC with `ip link show eth1`; ping Host1 to refresh learning. On Host1 ping Host3, then record its neighbor entry using `ip neigh show dev eth1`.
+
+On Leaf3, Spine1 and Leaf1:
 
 ```text
 show bgp evpn route-type mac-ip
-show bgp evpn route-type imet
+show bgp evpn route-type mac-ip detail
+show mac address-table
 show vxlan address-table
-show running-config interfaces Vxlan1
 ```
 
-Record one remote MAC and its next hop, the Type 3 route origin, and the common RT. Confirm no configured static flood list remains. Type 3 supplies membership, Type 2 supplies endpoint reachability; BUM still uses replication.
+Trace Host3's MAC from local learning on Leaf3 to the EVPN route on Spine1 to remote forwarding on Leaf1. Spines distribute routes but need not install tenant MAC forwarding entries.
 
-### Route-target mismatch (7 minutes)
+In Wireshark, examine a captured UPDATE with EVPN route type 2. Expand the MAC/IP advertisement, RD, MAC length/address, optional IP length/address, and label/VNI fields as decoded. Inspect the extended communities for the RT and the MP_REACH next hop. Host traffic may not generate a fresh UPDATE if the MAC is already learned; use an earlier captured UPDATE or mark it not observed.
 
-On Leaf3 change only VLAN 10's RT:
+#### Type 2 observation worksheet
+
+| Field | Host3 route observed |
+|---|---|
+| Actual host MAC | |
+| Optional IP binding (or absent) | |
+| RD | |
+| RT | |
+| VNI | |
+| Originating VTEP next hop at Spine1 | |
+| Originating VTEP next hop at Leaf1 | |
+| Remote MAC-to-VTEP entry at Leaf1 | |
+
+On Leaf1, compare the overlay route's next hop with `show ip route 10.255.1.13`. The underlay resolves the outer destination through a spine; the overlay still identifies Leaf3 as the tunnel destination. Record the actual route paths; multipath is not guaranteed for every prefix.
+
+**Questions:** Why are the RD and RT different concepts? Why is the spine IP not the desired VXLAN destination? Can a Type 2 route carry only a MAC address?
+
+___________________________________________________________________
+
+<div class="pagebreak"></div>
+
+### Step 4 | Compare BUM, known unicast and ARP suppression
+
+Stop the BGP captures and start new Wireshark captures on Leaf1 eth1 and eth2 through the Containerlab extension. Apply `vxlan && arp` initially. From Host1:
+
+```bash
+sudo ip neigh flush dev eth1
+ping -c 4 192.168.10.13
+ping -c 4 192.168.10.13
+ip neigh show dev eth1
+```
+
+Stop both captures. Locate the first ARP request, then change the display filter to `vxlan && icmp` to locate a later learned ICMP echo request. Expand outer Ethernet/IP/UDP, VXLAN and inner Ethernet/ARP or IP/ICMP. For each, record outer source/destination IP, inner destination MAC, VNI and number of copies. Ignore replies and repeated requests when counting replicas.
+
+| Observation | Expected with dynamic HER | Observed |
+|---|---|---|
+| Flood-list source | EVPN IMET | |
+| VNI | 10010 | |
+| ARP request remote copies | 2 if flooded | |
+| Learned unicast remote copies | 1 | |
+| Host3 MAC/IP binding present? | Depends on learning | |
+
+Expected if ARP is flooded: two remote copies of one request; one copy for a learned unicast echo request. If ARP suppression is active and a usable binding exists, a local response may eliminate that ARP flood. A Type 2 route alone does not prove suppression. Do not enable additional features in this exercise. If Wireshark or VXLAN visibility is unavailable, mark not observed; do not claim a packet-level result based solely on control-plane output.
+
+<div class="pagebreak"></div>
+
+### Step 5 | Break and repair route-target membership
+
+**Goal:** Demonstrate a service failure while EVPN sessions remain established. First confirm Step 4 connectivity. On Leaf3:
 
 ```text
 configure terminal
@@ -268,26 +484,143 @@ show vxlan flood vtep
 show vxlan address-table
 ```
 
-Compare the BGP RIB with installed forwarding and membership. Host1: flush eth1 neighbors and ping Host3; compare Host2. Leaf3 should lose normal service after convergence while BGP remains established. Restore immediately by reversing the two RT commands (remove 10010:9999, add 10010:10010). Verify restored membership and connectivity.
+On Leaf1, repeat the EVPN and forwarding checks. On Host1:
 
-### MAC/IP and ARP suppression (3 minutes)
+```bash
+sudo ip neigh flush dev eth1
+ping -c 3 -W 2 192.168.10.13
+ping -c 3 -W 2 192.168.10.12
+```
 
-On Leaf1 inspect `show bgp evpn route-type mac-ip`, `show vxlan address-table`, `show mac address-table`. Record MAC-only and MAC/IP routes if present. Generate fresh ARP on Host1 and observe using the Day 1 capture method if time permits. If suppression is enabled and bindings exist, a local response may avoid remote flooding. Otherwise record observed flooding or unavailable binding; do not assume Type 2 alone enables suppression. This is an observation exercise, not a configuration change. Use `worksheets/Day2-EVPN-Routes.md`.
+Compare BGP route visibility to installed service membership. Depending on route retention and convergence, mismatched routes may remain visible or disappear. Do not expect all BGP tables to behave identically. Underlay reachability should remain intact, Host3 should lose normal service after convergence, and Host2 should still be reachable.
 
-### Restore and validate (2 minutes)
+| Check | Before fault | During fault | After repair |
+|---|---|---|---|
+| Leaf1 VTEP ping to Leaf3 | | | |
+| EVPN sessions | | | |
+| Leaf1 effective flood list | | | |
+| Host1 to Host3 ping | | | |
+| Host1 to Host2 ping | | | |
 
-Confirm matching RTs, no static lists and all three host pings. Run `bash scripts/validate.sh 2`.
+Restore immediately on Leaf3:
+
+```text
+configure terminal
+router bgp 65103
+ vlan 10
+  no route-target both 10010:9999
+  route-target both 10010:10010
+end
+```
+
+Verify that the original RT, membership, forwarding state and pings return. 
+
+<div class="pagebreak"></div>
+
+### Step 6 | Test EVPN control-plane redundancy
+
+**Goal:** Isolate an EVPN adjacency failure without shutting a physical link. This new exercise is reversible and uses the existing overlay configuration. Perform only after Step 5 is fully restored.
+
+Start an overlay BGP Wireshark capture on both Leaf1 uplinks before the fault. On Leaf1 record `show ip bgp summary`, `show bgp evpn summary`, `show bgp evpn route-type imet`, `show bgp evpn route-type mac-ip` and `show vxlan flood vtep`. On Host1 start `ping -i 0.5 192.168.10.13` in a separate terminal.
+
+On Leaf1 disable just the Spine1 EVPN address-family activation:
+
+```text
+configure terminal
+router bgp 65101
+ address-family evpn
+  no neighbor 10.255.0.1 activate
+end
+show ip bgp summary
+show bgp evpn summary
+show bgp evpn route-type imet
+show bgp evpn route-type mac-ip
+show vxlan flood vtep
+```
+
+The numbered IPv4 peers should remain up; the Spine2 overlay peer should remain established. Leaf1 should still receive the relevant remote routes through Spine2 after convergence. Record actual packet loss and whether the installed flood destinations changed. Stop the ping with Ctrl+C.
+
+Restore the original EVPN activation immediately:
+
+```text
+configure terminal
+router bgp 65101
+ address-family evpn
+  neighbor 10.255.0.1 activate
+end
+show bgp evpn summary
+```
+
+| Observation | Normal | One EVPN peer removed | Restored |
+|---|---|---|---|
+| IPv4 peers | | | |
+| EVPN peers | | | |
+| Remote IMET origins | | | |
+| Host3 reachable | | | |
+
+Inspect captured BGP messages around the fault and recovery, including withdrawals or renewed advertisements where present. A session loss may invalidate paths without explicit UPDATE withdrawals from that peer. Stop the captures.
+
+If EOS rejects the change or the remaining peer is not healthy, stop and restore. Do not disable both overlay peers. This is a control-plane path test, not an underlay ECMP test. No specific convergence time is guaranteed.
+
+<div class="pagebreak"></div>
+
+### Step 7 | Restore and validate
+
+Confirm all RTs are correct, Leaf1 has both overlay peers, all three leaves have no configured static flood list, and Host1 reaches both other hosts. Run from the workspace:
+
+```bash
+bash scripts/validate.sh 2
+```
+
+If necessary, `bash scripts/reset.sh 2 complete` recovers the original completed state (destructive). Do not advance to Day 3 until the fabric is restored.
+
+### Lab review and completion checklist
+
+| Check | Result / evidence |
+|---|---|
+| All overlay peers established | |
+| Manual flood lists removed | |
+| Type 3 membership matched installed flood list | |
+| Type 2 MAC next hop matched remote VTEP | |
+| Wireshark BGP and VXLAN captures recorded or marked not observed | |
+| RT mismatch diagnosed and repaired | |
+| Single-overlay-peer fault restored | |
+| Final validation passed | |
+
+**Review questions**
+
+1. Which address family advertises VTEP loopback reachability? Which advertises tenant MAC reachability?
+2. What happens to HER when EVPN replaces static flood lists?
+3. What does a Type 3 route tell the receiving VTEP that a Type 2 route does not?
+4. Why can BGP EVPN sessions remain healthy during an RT mismatch?
+5. What is the difference between an EVPN next hop and the underlay forwarding next hop?
+6. What evidence would demonstrate ARP suppression instead of ordinary flooding?
+
+<div class="pagebreak"></div>
+
+### Troubleshooting order
+
+| Symptom | First check |
+|---|---|
+| EVPN peer absent | Loopback0 reachability, ASN, AF activation |
+| EVPN up; no remote membership | Type 3 routes, RT import, VLAN/VNI mapping |
+| Membership present; host fails | Local host/access link, Type 2 route, MAC table |
+| Remote next hop unreachable | IPv4 underlay route to Loopback1 |
+| No packets in capture | Capture on both uplinks; check tool and visibility |
+
+
+Additional reference: [Arista ATD L2 EVPN Services](https://labguides.testdrive.arista.com/2024.3/data_center/l2_evpn/) and [EOS 4.37 EVPN commands](https://www.arista.com/en/um-eos/eos-evpn-and-vcs-commands).
 
 ## Day 3 | Asymmetric and symmetric IRB
 
-### Confirm L2 EVPN (5 minutes)
+### Confirm L2 EVPN
 
 ```text
 show bgp evpn summary
 show vxlan flood vtep
 ```
 
-### Configure asymmetric IRB (8 minutes)
+### Configure asymmetric IRB
 
 Paste `exercises/day3/asymmetric/LeafN.txt` on each of Leaf1, Leaf2 and Leaf3. Both VLANs and SVIs exist on every participating leaf in TENANT-A, with L2 VNIs 10010/10020 and no L3 VNI. The extra remote SVI uses `no autostate` for the controlled lab; do not use that setting indiscriminately in production. Leaf3 Ethernet3 moves to VLAN 20.
 
@@ -309,19 +642,19 @@ ip route replace 172.16.100.0/24 via 192.168.10.1
 
 Scoped routes preserve the Docker management default. If necessary the instructor can recover to `bash scripts/reset.sh 3 asymmetric` (destructive; allow for deployment time).
 
-### Verify asymmetric forwarding (5 minutes)
+### Verify asymmetric forwarding
 
-Ping Host3 from Host1, and Host1 from Host3. On Leaf1 and Leaf3 inspect `show ip route vrf TENANT-A`, `show ip arp vrf TENANT-A`, `show bgp evpn route-type mac-ip`, `show interfaces Vxlan1`. Repeat the Day 1 manual tcpdump captures on Leaf1 eth1 and eth2 while pinging. Stop both with Ctrl+C; record the asymmetric results before migrating. Expected request VNI 10020, reply VNI 10010; inner destination MAC is the destination host. Record actual results. If forwarding does not work, check SVI state, VNI mapping, neighbor resolution and MAC/IP bindings; consult instructor.
+Ping Host3 from Host1, and Host1 from Host3. On Leaf1 and Leaf3 inspect `show ip route vrf TENANT-A`, `show ip arp vrf TENANT-A`, `show bgp evpn route-type mac-ip`, `show interfaces Vxlan1`. Repeat the Day 1 manual tcpdump captures on Leaf1 eth1 and eth2 while pinging. Stop both with Ctrl+C; record the asymmetric results before migrating. Expected request VNI 10020, reply VNI 10010; inner destination MAC is the destination host. Record actual results. If forwarding does not work, check SVI state, VNI mapping, neighbor resolution and MAC/IP bindings; 
 
-### Migrate to symmetric IRB (10 minutes)
+### Migrate to symmetric IRB
 
 Paste `exercises/day3/symmetric/LeafN.txt` on all three leaves. These remove unnecessary remote SVIs, remove VLAN 20 service from Leaf1/2, and add IP-VRF RD/RT and L3 VNI 50001. Leaf3 retains VLAN 10 L2 membership for observation, but no VLAN 10 SVI. Linux addressing is unchanged. If the asymmetric stage fails, the instructor may reset to day3-complete, or from an untouched day3-start use the original root Day 3 CLI files and host changes above. Do not apply the migration blindly to a partially failed configuration.
 
-### Compare both architectures (7 minutes)
+### Compare both architectures
 
 Restart the Day 1 manual tcpdump captures on Leaf1 eth1 and eth2. From Host1 ping 192.168.20.13, from Host3 ping 192.168.10.11. Stop both with Ctrl+C and compare with your asymmetric observations. Expected L3 VNI 50001 both directions for routed flows. Compare inner destination MAC (egress router versus destination host), SVI placement and tenant route tables. Complete `worksheets/Day3-IRB-Comparison.md`. If captures are unavailable, distinguish predicted behavior from evidence.
 
-### Inspect routed EVPN advertisements (3 minutes)
+### Inspect routed EVPN advertisements
 
 ```text
 show ip route vrf TENANT-A
@@ -332,13 +665,13 @@ show interfaces Vxlan1
 
 Identify subnet Type 5 routes, available Type 2 IP bindings, and the IP-VRF RT. Type 5 is not required for every routed host flow.
 
-### Knowledge check and validate (2 minutes)
+### Knowledge check and validate
 
 Explain why symmetric IRB scales better and why the two directions use the same transit VNI. Run `bash scripts/validate.sh 3`. End in the original symmetric configuration for Day 4.
 
 ## Day 4 | Underlay and external routing
 
-### Numbered baseline (5 minutes)
+### Numbered baseline
 
 On Leaf3, record the IPv4 neighbor 10.0.0.12 on Ethernet1. On Spine1, the peer is 10.0.0.13 on Ethernet3. The other spine path stays numbered.
 
@@ -347,7 +680,7 @@ show ip bgp summary
 show ip bgp 10.255.1.11/32
 ```
 
-### Convert one adjacency (10 minutes)
+### Convert one adjacency
 
 Paste exercises/day4/Spine1.txt and Leaf3.txt. The old /31 and neighbor are removed. IPv6 link-local peering and extended next-hop encoding are activated in IPv4 unicast AF.
 
@@ -359,9 +692,9 @@ show ip bgp 10.255.1.11/32
 show ip route 10.255.1.11
 ```
 
-Identify the fe80:: next hop and associated interface. If only the numbered path is selected, inspect the BGP paths and briefly shut Leaf3 Ethernet2 with instructor approval; restore immediately. VTEP transport remains IPv4.
+Identify the fe80:: next hop and associated interface. If only the numbered path is selected, inspect the BGP paths and briefly shut Leaf3 Ethernet2; restore immediately. VTEP transport remains IPv4.
 
-### Border routing (8 minutes)
+### Border routing
 
 Paste Day 4 files on Border1, Border2 and ExtRTR. ExtRTR advertises 172.16.100.0/24. The borders import it into TENANT-A and export EVPN Type 5; tenant subnet prefixes return via BGP.
 
@@ -371,11 +704,11 @@ show bgp evpn route-type ip-prefix
 show ip route vrf TENANT-A
 ```
 
-### Verify external connectivity (5 minutes)
+### Verify external connectivity
 
 Host1: `ping -c 4 172.16.100.1`. Check tenant route, Type 5 next hops and ExtRTR return routes. On Leaf3 record available paths to 10.255.1.11, noting that multipath selection depends on BGP attributes and capability.
 
-### Underlay failure (5 minutes)
+### Underlay failure
 
 From Host3 run `ping -i 0.2 192.168.10.11`. On Leaf3:
 
@@ -392,21 +725,21 @@ show bgp evpn route-type ip-prefix
 
 Compare the remaining spine path and EVPN routes. Record lost probes and recovery; restore Ethernet1 with `no shutdown` and wait for convergence before proceeding.
 
-### External border failure (5 minutes)
+### External border failure
 
 Host1: run `ping -i 0.2 172.16.100.1`. On Border1 shut Ethernet3. Observe `show ip bgp vrf TENANT-A` on Border1 and `show bgp evpn route-type ip-prefix`, `show ip route vrf TENANT-A` on Leaf1. Compare the withdrawal of the affected direct path and continued Border2 reachability. Restore Ethernet3. Record actual loss and approximate recovery (ping interval is 0.2 seconds; not a precision measurement). Use `worksheets/Day4-Convergence.md`.
 
-### Restore and validate (2 minutes)
+### Restore and validate
 
 Confirm both failed interfaces are restored, BGP reconverged and all routes are available. Run `bash scripts/validate.sh 4`.
 
 ## Day 5 | EVPN multihoming
 
-### Inspect the baseline (5 minutes)
+### Inspect the baseline
 
 Host2 uses only Leaf2 Ethernet3 / eth1. Its Leaf1 Ethernet4 / eth2 link is down. Identify both independent VTEP addresses.
 
-### Build shared Ethernet segment (12 minutes)
+### Build shared Ethernet segment
 
 Paste Day 5 CLI files on Leaf1 and Leaf2. The shared ESI is 0000:0000:0000:0000:0010; ES import RT 02:00:00:00:00:10; LACP system ID 0200.0000.0010. Both use Port-Channel10 and VLAN 10. All-active is EOS default. In Host2 management shell, paste exercises/day5/Host2.sh. This removes IP addresses from member ports and creates an 802.3ad bond.
 
@@ -415,7 +748,7 @@ cat /proc/net/bonding/bond0
 ip addr show bond0
 ```
 
-### Inspect control plane (5 minutes)
+### Inspect control plane
 
 ```text
 show port-channel summary
@@ -428,15 +761,15 @@ show bgp evpn instance vlan 10
 
 Record the ESI, DF and the two LACP member states. On Leaf3 inspect Host2 reachability and aliasing; actual path display depends on EOS.
 
-### Fail an access member (6 minutes)
+### Fail an access member
 
 Run `ping -i 0.2 192.168.20.13` on Host2. Shut Leaf1 Ethernet4, inspect LACP and EVPN A-D withdrawal, then restore with `no shutdown`. Record lost probes; verify both bond members return before proceeding.
 
-### Examine aliasing (4 minutes)
+### Examine aliasing
 
 On Leaf3 inspect `show bgp evpn route-type mac-ip`, `show bgp evpn route-type auto-discovery`, `show bgp evpn route-type ethernet-segment`, `show vxlan address-table` and `show ip route vrf TENANT-A`. Correlate Host2's ESI with eligible PE paths. Record what the installed state actually shows; route display or traffic hashing may not demonstrate two paths on this image.
 
-### Observe designated forwarding (4 minutes)
+### Observe designated forwarding
 
 On Leaf1 and Leaf2 inspect `show bgp evpn instance vlan 10` and Type 4 routes; identify DF if displayed. The instructor may use the reversible remote BUM probe below to test actual overlay-to-segment flooding. Leaf3 retains VLAN 10 L2 membership, but Host3 normally belongs to VLAN 20. The probe temporarily adds a tagged VLAN 10 interface on Host3, preserving its native VLAN 20 connectivity.
 
@@ -449,10 +782,10 @@ bash scripts/df-probe.sh
 The script captures on both Host2 bond member interfaces while Host3 generates ARP in VLAN 10 for unused address 192.168.10.254. It then removes the temporary VLAN interface and restores the Leaf3 access port. Compare the same request across the two interfaces; the DF should deliver remote BUM once per original request. Repeated requests are not duplicates. Verify output and capture visibility; if the probe is unsupported, discuss the predicted result and mark it not observed. Never infer DF behavior solely from a local Host1 broadcast.
 
 
-### Fabric isolation (2 minutes)
+### Fabric isolation
 
-With instructor approval, on Leaf1 shut both Ethernet1 and Ethernet2 while Ethernet4 remains up. Observe `cat /proc/net/bonding/bond0` on Host2 and continuous ping to Host3; inspect Leaf3 EVPN reachability. Do not assume automatic core-isolation protection or lossless forwarding. Restore both uplinks immediately using `no shutdown`; if convergence exceeds the time box, stop faults and recover.
+On Leaf1 shut both Ethernet1 and Ethernet2 while Ethernet4 remains up. Observe `cat /proc/net/bonding/bond0` on Host2 and continuous ping to Host3; inspect Leaf3 EVPN reachability. Do not assume automatic core-isolation protection or lossless forwarding. Restore both uplinks immediately using `no shutdown`; if convergence exceeds the time box, stop faults and recover.
 
-### Restore and validate (2 minutes)
+### Restore and validate
 
 Verify all links, both bond members, EVPN sessions and end-to-end reachability; run `bash scripts/validate.sh 5`. Complete `worksheets/Day5-Multihoming.md`. If a result was not visible, mark it not observed rather than claiming success.
