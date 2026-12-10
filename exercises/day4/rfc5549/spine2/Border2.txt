@@ -1,0 +1,15 @@
+enable
+configure terminal
+ipv6 unicast-routing
+interface Ethernet2
+ no ip address
+ ipv6 enable
+exit
+router bgp 65202
+ no neighbor 10.0.0.7
+ neighbor RFC8950 peer group
+ neighbor interface Ethernet2 peer-group RFC8950 remote-as 65000
+ address-family ipv4
+  neighbor RFC8950 activate
+  neighbor RFC8950 next-hop address-family ipv6 originate
+end
