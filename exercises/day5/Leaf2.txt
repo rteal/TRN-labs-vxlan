@@ -10,7 +10,6 @@ interface Port-Channel10
   identifier 0000:0000:0000:0000:0010
   route-target import 02:00:00:00:00:10
   lacp system-id 0200.0000.0010
- exit
  no shutdown
 exit
 interface Ethernet3
