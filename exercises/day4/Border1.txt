@@ -23,8 +23,9 @@ router bgp 65201
   route-target import evpn 50001:50001
   route-target export evpn 50001:50001
   neighbor 10.0.1.1 remote-as 65300
-  neighbor 10.0.1.1 prefix-list EXTERNAL-IN in
-  neighbor 10.0.1.1 prefix-list TENANT-OUT out
+!
   address-family ipv4
    neighbor 10.0.1.1 activate
+   neighbor 10.0.1.1 prefix-list EXTERNAL-IN in
+   neighbor 10.0.1.1 prefix-list TENANT-OUT out
 end
