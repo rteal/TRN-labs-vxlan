@@ -1130,8 +1130,8 @@ ip addr show bond0
 ### Inspect control plane
 
 ```text
-show port-channel summary
-show lacp neighbor
+show port-channel dense
+show lacp peer
 show bgp evpn route-type auto-discovery
 show bgp evpn route-type ethernet-segment
 show bgp evpn route-type mac-ip
